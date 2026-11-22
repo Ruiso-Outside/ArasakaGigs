@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import shutil
 import subprocess
 import time
@@ -18,10 +19,26 @@ from pathlib import Path
 
 APP_ID = "arasaka-gigs"
 APP_NAME = "ARASAKA GIGS"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 HOME = Path.home()
-CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / APP_ID
+
+
+def _config_home() -> Path:
+    """Configuracoes: %APPDATA% no Windows, ~/.config (XDG) no Linux. Com a pasta pessoal trocada (testes), fica nela."""
+    if sys.platform == "win32" and HOME == Path.home():
+        return Path(os.environ.get("APPDATA") or HOME)
+    return Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
+
+
+def _data_home() -> Path:
+    """Dados: %LOCALAPPDATA% no Windows, ~/.local/share (XDG) no Linux."""
+    if sys.platform == "win32" and HOME == Path.home():
+        return Path(os.environ.get("LOCALAPPDATA") or HOME)
+    return Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
+
+
+CONFIG_DIR = _config_home() / APP_ID
 ASSETS = Path(__file__).resolve().parent / "assets"
 COLUMNS = {"todo": "A FAZER", "doing": "FAZENDO", "done": "FEITO"}
 
