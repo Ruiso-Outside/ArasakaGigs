@@ -1,5 +1,5 @@
 """
-ARASAKA GIGS // interface (PySide6 / Qt 6).
+Afazeres: interface (PySide6 / Qt 6).
 """
 from __future__ import annotations
 
@@ -15,14 +15,13 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QC
 
 from . import core, fx
 from .core import APP_NAME, COLUMNS, VERSION, Board, Card
-from .kit import CutFrame, HudHeader, Page, SidebarBrand, button, label, load_fonts, spaced, stylesheet
+from .kit import Header, Page, SidebarBrand, button, label, load_fonts, qss, stylesheet, toast_style
 
-EXTRA_QSS = """
-QPlainTextEdit { background: #050506; border: 1px solid #2a2a31; color: #ececf0; padding: 6px; }
-QListWidget#col { background: #070708; border: 1px solid #1d1d22; }
-QListWidget#col::item { background: #0f0f12; border: 1px solid #22222a; margin: 4px 6px; padding: 10px; }
-QListWidget#col::item:selected { border: 1px solid #e3121f; background: rgba(227,18,31,0.14); }
-"""
+EXTRA_QSS = qss("""
+QListWidget#col { background: #0c2630; border: 1px solid #1d4753; }
+QListWidget#col::item { background: #163a46; border: 1px solid #295864; margin: 4px 6px; padding: 10px; }
+QListWidget#col::item:selected { border: 1px solid @accent; background: @accent-soft; }
+""")
 
 
 class Worker(QObject):
@@ -71,11 +70,11 @@ class Column(QListWidget):
 class CardDialog(QDialog):
     def __init__(self, parent, card: Card | None, repos: list[str]):
         super().__init__(parent)
-        self.setWindowTitle("Editar gig" if card else "Novo gig")
+        self.setWindowTitle("Editar afazer" if card else "Novo afazer")
         self.setMinimumWidth(560)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(24, 16, 24, 18)
-        lay.addWidget(HudHeader("EDITAR GIG" if card else "NOVO GIG", card.gh.ref if card and card.gh else "Tarefa do quadro"))
+        lay.addWidget(Header("Editar afazer" if card else "Novo afazer", card.gh.ref if card and card.gh else "Tarefa do quadro"))
         f = QFormLayout()
         self.title = QLineEdit(card.title if card else "")
         self.col = QComboBox()
@@ -98,11 +97,11 @@ class CardDialog(QDialog):
             f.addRow("GitHub", self.repo)
         lay.addLayout(f)
         if card and card.gh:
-            lay.addWidget(button(f"ABRIR {card.gh.ref} NO GITHUB", None, lambda: QDesktopServices.openUrl(QUrl(card.gh.url))))
+            lay.addWidget(button(f"Abrir {card.gh.ref} no GitHub", None, lambda: QDesktopServices.openUrl(QUrl(card.gh.url))))
         row = QHBoxLayout()
         row.addStretch()
-        row.addWidget(button("CANCELAR", None, self.reject))
-        row.addWidget(button("SALVAR", "primary", lambda: self.title.text().strip() and self.accept()))
+        row.addWidget(button("Cancelar", None, self.reject))
+        row.addWidget(button("Salvar", "primary", lambda: self.title.text().strip() and self.accept()))
         lay.addLayout(row)
 
     def values(self) -> dict:
@@ -112,7 +111,7 @@ class CardDialog(QDialog):
 
 class BoardPage(Page):
     def __init__(self, win):
-        super().__init__(win, "QUADRO", "Os seus gigs e as issues abertas dos seus repositórios", "GIGS://BOARD")
+        super().__init__(win, "Quadro", "Os seus afazeres e as issues abertas dos seus repositórios")
         top = QHBoxLayout()
         self.q = QLineEdit()
         self.q.setPlaceholderText("Buscar")
@@ -121,18 +120,18 @@ class BoardPage(Page):
         self.repo = QComboBox()
         self.repo.currentIndexChanged.connect(self.refresh)
         top.addWidget(self.repo)
-        top.addWidget(button("NOVO GIG", "primary", self.new))
-        self.sync_btn = button("SINCRONIZAR", None, self.win.sync)
+        top.addWidget(button("Novo afazer", "primary", self.new))
+        self.sync_btn = button("Sincronizar", None, self.win.sync)
         top.addWidget(self.sync_btn)
         self.lay.addLayout(top)
-        self.status = label("", "dim", 1, 11)
+        self.status = label("", "dim", 14)
         self.lay.addWidget(self.status)
         cols = QHBoxLayout()
         self.cols: dict[str, Column] = {}
         self.heads: dict[str, QLabel] = {}
         for key, title in COLUMNS.items():
             box = QVBoxLayout()
-            h = label(title, px=3, bold=True)
+            h = label(title, bold=True)
             self.heads[key] = h
             box.addWidget(h)
             c = Column(key)
@@ -190,7 +189,7 @@ class BoardPage(Page):
                 self.win.board.create_issue(c, repo)
                 self.win.toast(f"Issue {c.gh.ref} criada")
             except Exception as e:  # noqa: BLE001
-                self.win.alert("Criar issue", f"O gig foi salvo, mas a issue não foi criada: {e}")
+                self.win.alert("Criar issue", f"O afazer foi salvo, mas a issue não foi criada: {e}")
         self.refresh()
 
     def edit(self, cid: str):
@@ -200,7 +199,7 @@ class BoardPage(Page):
         d = CardDialog(self, c, [])
         d.setResult(0)
         box = d.layout()
-        delete = button("EXCLUIR DO QUADRO", "danger", lambda: d.done(2))
+        delete = button("Excluir do quadro", "danger", lambda: d.done(2))
         box.insertWidget(box.count() - 1, delete)
         r = d.exec()
         if r == 2:
@@ -218,7 +217,7 @@ class BoardPage(Page):
 
 class SettingsPage(Page):
     def __init__(self, win):
-        super().__init__(win, "CONFIGURACOES", "De onde vêm as issues", "GIGS://CFG")
+        super().__init__(win, "Configurações", "De onde vêm as issues")
         f = QFormLayout()
         self.owner = QLineEdit()
         self.owner.setPlaceholderText("seu usuário do GitHub (automático)")
@@ -228,10 +227,10 @@ class SettingsPage(Page):
         self.auto.toggled.connect(lambda v: self._set("sync_on_open", v))
         f.addRow("", self.auto)
         self.lay.addLayout(f)
-        self.lay.addWidget(label("REPOSITORIOS (nenhum marcado = todos)", "muted", 2, 11, True))
+        self.lay.addWidget(label("REPOSITORIOS (nenhum marcado = todos)", "muted", 14, True))
         self.box = QVBoxLayout()
         self.lay.addLayout(self.box)
-        self.lay.addWidget(button("CARREGAR A LISTA DO GITHUB", None, self.load_repos))
+        self.lay.addWidget(button("Carregar a lista do GitHub", None, self.load_repos))
         self.lay.addWidget(label("Usa o GitHub CLI (gh) com a sua conta. Para entrar: gh auth login", "dim", wrap=True))
         self.lay.addStretch()
         self.worker = Worker()
@@ -292,33 +291,32 @@ class MainWindow(QMainWindow):
         sl = QVBoxLayout(side)
         sl.setContentsMargins(0, 0, 0, 14)
         sl.setSpacing(2)
-        sl.addWidget(SidebarBrand("GIGS"))
+        sl.addWidget(SidebarBrand())
         sl.addSpacing(10)
         self.nav = QButtonGroup(self)
         self.stack = QStackedWidget()
         self.pages = {"board": BoardPage(self), "cfg": SettingsPage(self)}
-        for i, (key, text) in enumerate([("board", "QUADRO"), ("cfg", "CONFIGURACOES")]):
-            b = QPushButton(f"{i + 1:02d}   {text}")
+        for i, (key, text) in enumerate([("board", "Quadro"), ("cfg", "Configurações")]):
+            b = QPushButton(text)
             b.setObjectName("nav")
             b.setCheckable(True)
             b.setCursor(Qt.PointingHandCursor)
-            spaced(b, 2.5)
             b.clicked.connect(lambda _=False, k=key: self.go(k))
             self.nav.addButton(b, i)
             sl.addWidget(b)
             self.stack.addWidget(self.pages[key])
         sl.addStretch()
-        self.gh_lbl = label("■  GITHUB" + (" · GH OK" if core.shutil.which("gh") else " · SEM GH"), "muted" if core.shutil.which("gh") else "red", 1.5, 11, True)
+        self.gh_lbl = label("GitHub" + (" " if core.shutil.which("gh") else " · sem o gh"), "muted" if core.shutil.which("gh") else "error", 14, True)
         self.gh_lbl.setContentsMargins(20, 0, 0, 0)
         sl.addWidget(self.gh_lbl)
-        ver = label(f"GIGS v{VERSION}", "dim", 2, 11)
+        ver = label(f"Versão {VERSION}", "dim", 14)
         ver.setContentsMargins(20, 0, 0, 0)
         sl.addWidget(ver)
         h.addWidget(side)
         h.addWidget(self.stack, 1)
         self.setCentralWidget(root)
         self.toast_lbl = QLabel(self)
-        self.toast_lbl.setStyleSheet("background:#000; border:1px solid #e3121f; padding:10px 18px; color:#ececf0;")
+        self.toast_lbl.setStyleSheet(toast_style())
         self.toast_lbl.hide()
         self.worker = Worker()
         self.worker.done.connect(self._synced)
@@ -350,10 +348,10 @@ class MainWindow(QMainWindow):
         self.board.move(c, col)
         if c.gh:
             try:
-                if col == "done" and c.gh.state == "open" and self.confirm("Fechar a issue?", f"Fechar {c.gh.ref} no GitHub também?", yes="FECHAR NO GITHUB", no="SÓ NO QUADRO"):
+                if col == "done" and c.gh.state == "open" and self.confirm("Fechar a issue?", f"Fechar {c.gh.ref} no GitHub também?", yes="Fechar no GitHub", no="Só no quadro"):
                     self.board.close_issue(c)
                     self.toast(f"{c.gh.ref} fechada no GitHub")
-                elif old == "done" and c.gh.state == "closed" and self.confirm("Reabrir a issue?", f"Reabrir {c.gh.ref} no GitHub?", yes="REABRIR", no="SÓ NO QUADRO"):
+                elif old == "done" and c.gh.state == "closed" and self.confirm("Reabrir a issue?", f"Reabrir {c.gh.ref} no GitHub?", yes="Reabrir", no="Só no quadro"):
                     self.board.reopen_issue(c)
                     self.toast(f"{c.gh.ref} reaberta")
             except Exception as e:  # noqa: BLE001
@@ -362,14 +360,13 @@ class MainWindow(QMainWindow):
 
     def toast(self, text: str):
         self.toast_lbl.setText(text)
-        spaced(self.toast_lbl, 1)
         self.toast_lbl.adjustSize()
         self.toast_lbl.move(self.width() - self.toast_lbl.width() - 24, 20)
         self.toast_lbl.raise_()
         self.toast_lbl.show()
         QTimer.singleShot(4000, self.toast_lbl.hide)
 
-    def confirm(self, title: str, text: str, yes="CONFIRMAR", no="CANCELAR") -> bool:
+    def confirm(self, title: str, text: str, yes="Confirmar", no="Cancelar") -> bool:
         mb = QMessageBox(self)
         mb.setWindowTitle(title)
         mb.setText(text)

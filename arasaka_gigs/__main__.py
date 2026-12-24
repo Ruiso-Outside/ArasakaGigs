@@ -1,4 +1,4 @@
-"""ARASAKA GIGS // ponto de entrada:  arasaka-gigs"""
+"""Afazeres: ponto de entrada:  arasaka-gigs"""
 import sys
 
 from .app import main
