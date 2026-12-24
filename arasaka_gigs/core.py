@@ -1,5 +1,5 @@
 """
-ARASAKA GIGS // nucleo: quadro de tarefas (A fazer / Fazendo / Feito) com as issues do GitHub.
+Tarefas: nucleo: quadro de tarefas (A fazer / Fazendo / Feito) com as issues do GitHub.
 
 As issues abertas de todos os repositorios do dono entram com uma busca so (gh search issues). Mexer no quadro
 nao muda nada no GitHub sozinho: fechar, reabrir ou criar uma issue sempre passa por uma pergunta na tela.
@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 APP_ID = "arasaka-gigs"
-APP_NAME = "ARASAKA GIGS"
+APP_NAME = "Tarefas"
 VERSION = "1.1.0"
 
 HOME = Path.home()
@@ -40,7 +40,8 @@ def _data_home() -> Path:
 
 CONFIG_DIR = _config_home() / APP_ID
 ASSETS = Path(__file__).resolve().parent / "assets"
-COLUMNS = {"todo": "A FAZER", "doing": "FAZENDO", "done": "FEITO"}
+SYNC_LIMIT = 1000    # maximo que a busca do GitHub devolve
+COLUMNS = {"todo": "A fazer", "doing": "Fazendo", "done": "Feito"}
 
 
 @dataclass
@@ -78,8 +79,9 @@ class Card:
 def run_gh(args: list[str], timeout: float = 60) -> str:
     """Roda o gh e devolve a saida; erro vira RuntimeError com a mensagem dele."""
     if not shutil.which("gh"):
-        raise RuntimeError("o GitHub CLI (gh) não está instalado: sudo apt install gh")
-    r = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=timeout,
+        raise RuntimeError("o GitHub CLI (gh) não está instalado: " + ("winget install GitHub.cli" if sys.platform == "win32" else "sudo apt install gh"))
+    r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                        env={**os.environ, "GH_PROMPT_DISABLED": "1", "NO_COLOR": "1"})
     if r.returncode != 0:
         msg = (r.stderr or r.stdout).strip().splitlines()
@@ -97,8 +99,13 @@ class Board:
             d = json.loads(self.path.read_text(encoding="utf-8"))
             self.cards = [Card(**c) for c in d.get("cards", [])]
             self.settings.update(d.get("settings", {}))
-        except Exception:
+        except FileNotFoundError:
             pass
+        except Exception:                   # arquivo estragado: guarda uma copia antes de comecar um quadro vazio
+            try:
+                shutil.copy2(self.path, self.path.with_name(f"{self.path.stem}.estragado-{int(time.time())}.json"))
+            except OSError:
+                pass
 
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -144,7 +151,7 @@ class Board:
     def sync(self) -> dict:
         """Puxa as issues abertas. Novas viram cards em A FAZER; as que fecharam no GitHub vao para FEITO."""
         owner = self.owner()
-        raw = self.gh(["search", "issues", "--owner", owner, "--state", "open", "--limit", "300",
+        raw = self.gh(["search", "issues", "--owner", owner, "--state", "open", "--limit", str(SYNC_LIMIT),
                        "--json", "number,title,repository,url,labels,body,updatedAt"])
         issues = json.loads(raw or "[]")
         only = set(self.settings.get("repos") or [])
@@ -173,8 +180,9 @@ class Board:
                     c.updated = time.time()
                     updated += 1
         closed = 0
+        full = len(issues) >= SYNC_LIMIT    # a lista veio cortada: quem nao apareceu pode estar aberta ainda
         for key, c in by_key.items():
-            if key not in seen and c.issue.get("state") == "open" and (not only or key[0] in only):
+            if not full and key not in seen and c.issue.get("state") == "open" and (not only or key[0] in only):
                 c.issue["state"] = "closed"
                 if c.column != "done":
                     c.column, c.updated = "done", time.time()
@@ -183,7 +191,7 @@ class Board:
         self.save()
         return {"new": new, "updated": updated, "closed": closed, "total": len(seen)}
 
-    def close_issue(self, card: Card, comment: str = "Concluído (Arasaka Gigs)."):
+    def close_issue(self, card: Card, comment: str = "Concluído (Tarefas)."):
         i = card.gh
         self.gh(["issue", "close", str(i.number), "-R", i.repo, "-c", comment])
         card.issue["state"] = "closed"
@@ -196,7 +204,7 @@ class Board:
         self.save()
 
     def create_issue(self, card: Card, repo: str) -> Issue:
-        url = self.gh(["issue", "create", "-R", repo, "-t", card.title, "-b", card.notes or "Criada pelo Arasaka Gigs."]).strip().splitlines()[-1]
+        url = self.gh(["issue", "create", "-R", repo, "-t", card.title, "-b", card.notes or "Criada pelo Tarefas."]).strip().splitlines()[-1]
         number = int(url.rstrip("/").split("/")[-1])
         card.issue = asdict(Issue(repo, number, url, "open"))
         card.updated = time.time()
