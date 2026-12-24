@@ -1,5 +1,5 @@
 """
-Afazeres: interface (PySide6 / Qt 6).
+Tarefas: interface (PySide6 / Qt 6).
 """
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ from .core import APP_NAME, COLUMNS, VERSION, Board, Card
 from .kit import Header, Page, SidebarBrand, button, label, load_fonts, qss, stylesheet, toast_style
 
 EXTRA_QSS = qss("""
-QListWidget#col { background: #0c2630; border: 1px solid #1d4753; }
-QListWidget#col::item { background: #163a46; border: 1px solid #295864; margin: 4px 6px; padding: 10px; }
+QListWidget#col { background: #07070f; border: 1px solid #19192d; }
+QListWidget#col::item { background: #121223; border: 1px solid #24243b; margin: 4px 6px; padding: 10px; }
 QListWidget#col::item:selected { border: 1px solid @accent; background: @accent-soft; }
 """)
 

@@ -1,5 +1,5 @@
 """
-Afazeres: nucleo: quadro de tarefas (A fazer / Fazendo / Feito) com as issues do GitHub.
+Tarefas: nucleo: quadro de tarefas (A fazer / Fazendo / Feito) com as issues do GitHub.
 
 As issues abertas de todos os repositorios do dono entram com uma busca so (gh search issues). Mexer no quadro
 nao muda nada no GitHub sozinho: fechar, reabrir ou criar uma issue sempre passa por uma pergunta na tela.
@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 APP_ID = "arasaka-gigs"
-APP_NAME = "Afazeres"
+APP_NAME = "Tarefas"
 VERSION = "1.1.0"
 
 HOME = Path.home()
@@ -183,7 +183,7 @@ class Board:
         self.save()
         return {"new": new, "updated": updated, "closed": closed, "total": len(seen)}
 
-    def close_issue(self, card: Card, comment: str = "Concluído (Afazeres)."):
+    def close_issue(self, card: Card, comment: str = "Concluído (Tarefas)."):
         i = card.gh
         self.gh(["issue", "close", str(i.number), "-R", i.repo, "-c", comment])
         card.issue["state"] = "closed"
@@ -196,7 +196,7 @@ class Board:
         self.save()
 
     def create_issue(self, card: Card, repo: str) -> Issue:
-        url = self.gh(["issue", "create", "-R", repo, "-t", card.title, "-b", card.notes or "Criada pelo Afazeres."]).strip().splitlines()[-1]
+        url = self.gh(["issue", "create", "-R", repo, "-t", card.title, "-b", card.notes or "Criada pelo Tarefas."]).strip().splitlines()[-1]
         number = int(url.rstrip("/").split("/")[-1])
         card.issue = asdict(Issue(repo, number, url, "open"))
         card.updated = time.time()

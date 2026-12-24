@@ -1,5 +1,5 @@
 ﻿# ============================================================
-#   Afazeres: instalador Windows
+#   Tarefas: instalador Windows
 #   Uso:  clique duas vezes em install.bat
 #         (ou: powershell -ExecutionPolicy Bypass -File install.ps1)
 # ============================================================
@@ -15,7 +15,7 @@ function Warn($t) { Write-Host "     !! $t" -ForegroundColor Yellow }
 $script:n = 1
 
 Write-Host ""
-Write-Host "   Afazeres" -ForegroundColor Cyan
+Write-Host "   Tarefas" -ForegroundColor Cyan
 Write-Host "   Quadro de tarefas do GitHub" -ForegroundColor DarkGray
 
 if (-not (Test-Path (Join-Path $Dir 'arasaka_gigs\app.py'))) { throw "Arquivos do app nao encontrados em $Dir" }
@@ -79,8 +79,8 @@ if (-not ($up -split ';' | Where-Object { $_ -eq $Bin })) {
 
 # atalhos
 $ws = New-Object -ComObject WScript.Shell
-$menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Afazeres.lnk'
-$desk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Afazeres.lnk'
+$menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Tarefas (Central).lnk'
+$desk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Tarefas (Central).lnk'
 foreach ($d in @('Programs', 'Desktop')) {   # o atalho de antes do nome novo
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path ([Environment]::GetFolderPath($d)) 'Arasaka Gigs.lnk')
 }
@@ -90,12 +90,12 @@ foreach ($lnk in @($menu, $desk)) {
     $s.Arguments = "`"$launch`""
     $s.WorkingDirectory = $env:USERPROFILE
     if (Test-Path $ico) { $s.IconLocation = $ico }
-    $s.Description = 'Afazeres - Quadro de tarefas do GitHub'
+    $s.Description = 'Tarefas - Quadro de tarefas do GitHub'
     $s.Save()
 }
 Ok "atalhos no Menu Iniciar e na Area de Trabalho"
 
 Write-Host ""
 Write-Host " ■ Pronto" -ForegroundColor Cyan
-Write-Host "   Abra 'Afazeres' no Menu Iniciar."
+Write-Host "   Abra 'Tarefas' no Menu Iniciar."
 Write-Host ""

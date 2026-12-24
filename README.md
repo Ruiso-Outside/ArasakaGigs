@@ -1,4 +1,4 @@
-# Afazeres
+# Tarefas
 
 Quadro de tarefas para **Zorin OS e Ubuntu**: **A fazer**, **Fazendo** e **Feito**, com
 as issues abertas de todos os seus repositórios do GitHub no mesmo lugar.
@@ -14,11 +14,11 @@ as issues abertas de todos os seus repositórios do GitHub no mesmo lugar.
 - Duplo clique edita (título, coluna, etiquetas, notas) e abre a issue no navegador.
 - Em **Configurações**, escolha de quais repositórios vêm as issues (nenhum marcado = todos).
 
-O quadro fica em `~/.config/arasaka-gigs/quadro.json` (o Âmbar já faz backup dessa pasta).
+O quadro fica em `~/.config/arasaka-gigs/quadro.json` (o Backup já faz backup dessa pasta).
 
 ## GitHub
 
-Usa o **GitHub CLI** (`gh`) com a sua conta: o Afazeres não guarda token nenhum. Na primeira vez:
+Usa o **GitHub CLI** (`gh`) com a sua conta: o Tarefas não guarda token nenhum. Na primeira vez:
 
 ```bash
 gh auth login
