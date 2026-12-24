@@ -44,6 +44,17 @@ open_issues.pop(0)                                    # fechada no GitHub
 r = b.sync()
 assert r["closed"] == 1 and holo.column == "done" and holo.issue["state"] == "closed"
 
+limit, C.SYNC_LIMIT = C.SYNC_LIMIT, 1                  # lista cortada no limite: nada e dado como fechado
+kept = open_issues.pop(0)
+open_issues.append({**kept, "number": 99, "title": "Outra", "url": kept["url"].replace("/7", "/99")})
+assert b.sync()["closed"] == 0, "issue fora da lista cortada pode estar aberta"
+open_issues[:] = [kept]
+C.SYNC_LIMIT = limit
+b.cards = [c for c in b.cards if not c.gh or c.gh.number != 99]
+bad = path.with_name("outro.json")                    # quadro estragado: fica uma copia
+bad.write_text("{quebrado", encoding="utf-8")
+assert C.Board(bad, gh=fake_gh).cards == [] and list(path.parent.glob("outro.estragado-*.json"))
+
 b.close_issue(next(c for c in b.cards if c.gh.number == 7))
 assert calls[-1][:3] == ["issue", "close", "7"] and "-R" in calls[-1]
 
