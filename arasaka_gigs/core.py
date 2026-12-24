@@ -40,6 +40,7 @@ def _data_home() -> Path:
 
 CONFIG_DIR = _config_home() / APP_ID
 ASSETS = Path(__file__).resolve().parent / "assets"
+SYNC_LIMIT = 1000    # maximo que a busca do GitHub devolve
 COLUMNS = {"todo": "A fazer", "doing": "Fazendo", "done": "Feito"}
 
 
@@ -78,8 +79,9 @@ class Card:
 def run_gh(args: list[str], timeout: float = 60) -> str:
     """Roda o gh e devolve a saida; erro vira RuntimeError com a mensagem dele."""
     if not shutil.which("gh"):
-        raise RuntimeError("o GitHub CLI (gh) não está instalado: sudo apt install gh")
-    r = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=timeout,
+        raise RuntimeError("o GitHub CLI (gh) não está instalado: " + ("winget install GitHub.cli" if sys.platform == "win32" else "sudo apt install gh"))
+    r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                        env={**os.environ, "GH_PROMPT_DISABLED": "1", "NO_COLOR": "1"})
     if r.returncode != 0:
         msg = (r.stderr or r.stdout).strip().splitlines()
@@ -97,8 +99,13 @@ class Board:
             d = json.loads(self.path.read_text(encoding="utf-8"))
             self.cards = [Card(**c) for c in d.get("cards", [])]
             self.settings.update(d.get("settings", {}))
-        except Exception:
+        except FileNotFoundError:
             pass
+        except Exception:                   # arquivo estragado: guarda uma copia antes de comecar um quadro vazio
+            try:
+                shutil.copy2(self.path, self.path.with_name(f"{self.path.stem}.estragado-{int(time.time())}.json"))
+            except OSError:
+                pass
 
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -144,7 +151,7 @@ class Board:
     def sync(self) -> dict:
         """Puxa as issues abertas. Novas viram cards em A FAZER; as que fecharam no GitHub vao para FEITO."""
         owner = self.owner()
-        raw = self.gh(["search", "issues", "--owner", owner, "--state", "open", "--limit", "300",
+        raw = self.gh(["search", "issues", "--owner", owner, "--state", "open", "--limit", str(SYNC_LIMIT),
                        "--json", "number,title,repository,url,labels,body,updatedAt"])
         issues = json.loads(raw or "[]")
         only = set(self.settings.get("repos") or [])
@@ -173,8 +180,9 @@ class Board:
                     c.updated = time.time()
                     updated += 1
         closed = 0
+        full = len(issues) >= SYNC_LIMIT    # a lista veio cortada: quem nao apareceu pode estar aberta ainda
         for key, c in by_key.items():
-            if key not in seen and c.issue.get("state") == "open" and (not only or key[0] in only):
+            if not full and key not in seen and c.issue.get("state") == "open" and (not only or key[0] in only):
                 c.issue["state"] = "closed"
                 if c.column != "done":
                     c.column, c.updated = "done", time.time()
